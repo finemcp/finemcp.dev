@@ -1,11 +1,11 @@
 ---
 title: "Stateless MCP: finemcp supports the 2026-07-28 protocol"
-description: "What the new MCP version changes, what finemcp ships in v0.2.0-beta.1, and how to try it."
+description: "What the new MCP version changes, what finemcp ships in v0.2.0-rc.1, and how to try it."
 date: 2026-12-07 09:00:00
 tags: ["release", "protocol"]
 ---
 
-The 2026-07-28 revision of the Model Context Protocol removes the `initialize` handshake. Every request now carries the protocol version and the client's capabilities, so a server keeps no per-connection state and any instance behind a load balancer can answer any request. finemcp `v0.2.0-beta.1` supports it, side by side with `2025-11-25`.
+The 2026-07-28 revision of the Model Context Protocol removes the `initialize` handshake. Every request now carries the protocol version and the client's capabilities, so a server keeps no per-connection state and any instance behind a load balancer can answer any request. finemcp `v0.2.0-rc.1` supports it and speaks it by default, side by side with `2025-11-25` and the older versions.
 
 ## What you get
 
@@ -20,10 +20,10 @@ We checked the wire format against the official TypeScript and Python SDKs, incl
 ## Try it
 
 ```go
-s := finemcp.NewServer("my-server", "1.0.0",
-    finemcp.WithSupportedVersions("2026-07-28", finemcp.ProtocolVersion),
-)
+s := finemcp.NewServer("my-server", "1.0.0")
 ```
+
+That is all: a server answers `2026-07-28` requests and the older handshake versions with no extra option. `client.New` speaks `2026-07-28` by default and falls back to the handshake when a server does not know it.
 
 Test both protocols with one test body:
 
@@ -38,4 +38,4 @@ mcptest.RunVersions(t, func(t *testing.T, newServer func(...mcptest.Option) *mcp
 
 Elicitation now uses the spec's wire format (`message`, `requestedSchema`, `action`, `content`). Earlier finemcp versions used `prompt` and `value`, which no other SDK understands. If you decoded elicitation results by hand, update the field names. finemcp now needs Go 1.26.
 
-The stateless protocol is opt-in in the beta. We plan to make it the default in `v0.2.0`; the older versions stay supported. The [migration guide](/docs/migration/stateless-protocol/) has the full list of changes and a checklist.
+`2026-07-28` is the default as of `v0.2.0-rc.1`; the older versions stay supported. `initialize` still negotiates `2025-11-25` and earlier, so existing clients keep working. If you pinned a protocol version in your own code or tests, check the [migration guide](/docs/migration/stateless-protocol/) for the full list of changes and a checklist.
