@@ -18,8 +18,10 @@ Environment variables:
     GITHUB_TOKEN        Personal access token or Actions token (optional for
                         public repos, but strongly recommended to avoid rate
                         limiting during CI).
-    GITHUB_REPOSITORY   Override the repo slug (default: parsed from config.toml
-                        or hardcoded fallback "finemcp/finemcp").
+    RELEASES_REPO       Override the repo slug (default: parsed from config.toml
+                        or hardcoded fallback "finemcp/finemcp"). Not
+                        GITHUB_REPOSITORY: GitHub Actions sets that to the
+                        repo the workflow runs in (finemcp/finemcp.dev).
     INCLUDE_PRERELEASES Set to "1" to also sync pre-release entries.
 """
 
@@ -51,7 +53,7 @@ def _repo_from_config() -> str:
         pass
     return "finemcp/finemcp"
 
-REPO             = os.environ.get("GITHUB_REPOSITORY") or _repo_from_config()
+REPO             = os.environ.get("RELEASES_REPO") or _repo_from_config()
 GITHUB_TOKEN     = os.environ.get("GITHUB_TOKEN", "")
 INCLUDE_PRE      = os.environ.get("INCLUDE_PRERELEASES", "0").strip() == "1"
 API_BASE         = "https://api.github.com"
