@@ -144,6 +144,15 @@ def _build_front_matter(release: dict, weight: int) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _is_generated(path: Path) -> bool:
+    """True if the file's front matter has the github_url line this script writes."""
+    text = path.read_text(encoding="utf-8")
+    if not text.startswith("---"):
+        return False
+    front_matter = text.split("---", 2)[1]
+    return re.search(r"^github_url:", front_matter, re.MULTILINE) is not None
+
+
 # ---------------------------------------------------------------------------
 # Main sync
 # ---------------------------------------------------------------------------
@@ -167,14 +176,18 @@ def sync() -> None:
     releases.sort(key=lambda r: r.get("published_at") or r.get("created_at") or "",
                   reverse=True)
 
-    # Clear existing generated files (keep _index.md).
+    # Clear files this script generated earlier. Hand-written pages, such as
+    # the pre-release notes, are kept.
     for p in RELEASES_DIR.iterdir():
-        if p.name != "_index.md" and p.suffix == ".md":
+        if p.name != "_index.md" and p.suffix == ".md" and _is_generated(p):
             p.unlink()
 
     for weight, release in enumerate(releases, start=1):
         tag  = release["tag_name"]
         slug = _slug(tag)
+        if (RELEASES_DIR / f"{slug}.md").exists():
+            print(f"  {tag:20s} → kept hand-written releases/{slug}.md")
+            continue
         body = (release.get("body") or "").strip()
 
         # If the release body is empty, insert a minimal placeholder so the
